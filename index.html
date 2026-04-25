@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basket Game</title>
+
+<link rel="manifest" href="manifest.json">
+
+<style>
+body{margin:0;overflow:hidden;background:#222;}
+
+#camara{width:100vw;height:100vh;overflow:hidden;}
+.cancha{
+  position:relative;
+  width:2000px;
+  height:100vh;
+  background:linear-gradient(#c68642,#a0522d);
+}
+
+.jugador,.defensa,.balon{
+  position:absolute;
+  font-size:40px;
+}
+
+.jugador{bottom:50px;left:100px;}
+.defensa{bottom:50px;left:1500px;}
+.balon{bottom:100px;left:120px;}
+
+.aro{position:absolute;top:80px;left:1700px;width:60px;height:10px;background:red;}
+.tablero{position:absolute;top:50px;left:1680px;width:10px;height:80px;background:white;}
+
+.ui{
+  position:absolute;
+  top:10px;
+  left:10px;
+  color:white;
+}
+
+.energia{
+  width:200px;
+  height:10px;
+  background:#333;
+}
+
+.barra{
+  height:100%;
+  width:100%;
+  background:lime;
+}
+</style>
+</head>
+
+<body>
+
+<div id="camara">
+<div class="cancha" id="cancha">
+
+<div class="ui">
+Puntos: <span id="puntos">0</span>
+<div class="energia"><div id="energiaBar" class="barra"></div></div>
+</div>
+
+<div class="tablero"></div>
+<div class="aro"></div>
+
+<div class="jugador" id="jugador">🧑</div>
+<div class="defensa" id="defensa">🧑‍🦱</div>
+<div class="balon" id="balon">🏀</div>
+
+</div>
+</div>
+
+<script>
+// VARIABLES
+let jugador = document.getElementById("jugador");
+let defensa = document.getElementById("defensa");
+let balon = document.getElementById("balon");
+
+let x=100, y=0;
+let energia=100;
+let puntos=0;
+let saltando=false;
+
+// CONTROLES
+document.addEventListener("keydown", e=>{
+  if(e.key==="a") x-=15;
+  if(e.key==="d") x+=15;
+  if(e.key==="w") saltar();
+  if(e.key===" ") tirar();
+
+  actualizar();
+});
+
+// ACTUALIZAR
+function actualizar(){
+  jugador.style.left=x+"px";
+  jugador.style.bottom=(50+y)+"px";
+  balon.style.left=(x+20)+"px";
+  balon.style.bottom=(100+y)+"px";
+  camara.scrollLeft=x-200;
+}
+
+// SALTO
+function saltar(){
+  if(saltando || energia<=0) return;
+  saltando=true;
+  energia-=20;
+
+  let h=0, sube=true;
+  let anim=setInterval(()=>{
+    if(sube){h+=6;if(h>=100) sube=false;}
+    else{h-=6;if(h<=0){clearInterval(anim);saltando=false;}}
+    y=h; actualizar();
+  },20);
+}
+
+// ENERGÍA
+setInterval(()=>{
+  energia=Math.min(100, energia+0.5);
+  energiaBar.style.width=energia+"%";
+},50);
+
+// TIRO
+function tirar(){
+  let inicioX=x+20;
+  let inicioY=window.innerHeight-(100+y);
+  let t=0;
+
+  let anim=setInterval(()=>{
+    t+=0.05;
+    let posX=inicioX+t*300;
+    let posY=inicioY-(t*200 - t*t*150);
+
+    balon.style.left=posX+"px";
+    balon.style.top=posY+"px";
+
+    // BLOQUEO
+    let defX=defensa.offsetLeft;
+    if(Math.abs(posX-defX)<40 && posY<150){
+      clearInterval(anim); reset();
+    }
+
+    // CANASTA
+    if(posX>1680 && posY<120 && posY>70){
+      puntos++;
+      puntosTXT.textContent=puntos;
+      clearInterval(anim);
+      reset();
+    }
+
+    if(t>2){clearInterval(anim); reset();}
+  },30);
+}
+
+// DEFENSA IA
+setInterval(()=>{
+  let objetivo=x;
+  let defX=defensa.offsetLeft;
+
+  if(defX<objetivo) defX+=5;
+  if(defX>objetivo) defX-=5;
+
+  defensa.style.left=defX+"px";
+},50);
+
+// DUNK
+setInterval(()=>{
+  if(saltando && x>1600){
+    puntos++;
+    puntosTXT.textContent=puntos;
+    y=0;
+    actualizar();
+  }
+},100);
+
+// RESET
+function reset(){
+  balon.style.top="";
+  balon.style.left=(x+20)+"px";
+}
+</script>
+
+</body>
+</html>
